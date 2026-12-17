@@ -1,0 +1,50 @@
+name: Copy server.json to phao-quan-trac
+on:
+  push:
+    paths: [server.json]
+  workflow_dispatch:
+concurrency:            # one run at a time; a newer change replaces a waiting one
+  group: sync
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dir
+      - name: Check the address
+        run: |
+          python3 - <<'PY'
+          import json, re, sys
+          d = json.load(open("dir/server.json"))
+          u, since = d.get("url"), d.get("since")
+          if not (u is None or (isinstance(u, str) and re.fullmatch(r"https://[a-z0-9-]+\.trycloudflare\.com", u))):
+              sys.exit("server.json: url must be null or https://<name>.trycloudflare.com")
+          if not (since is None or (isinstance(since, str) and re.fullmatch(r"[0-9T:+.Z-]{10,40}", since))):
+              since = None
+          # "url" last, and only {"url": null} when off: the buoy firmware reads the first quoted value after "url":
+          out = json.dumps({"since": since, "url": u}) if u else '{"url": null}'
+          open("server.json.out", "w").write(out + "\n")
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: harisama1/phao-quan-trac
+          ref: feature/web
+          token: ${{ secrets.MAIN_REPO_TOKEN }}
+          path: site
+      - name: Copy and push
+        run: |
+          cp server.json.out site/server.json
+          cd site
+          git config user.name "phao-server-dir"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server.json
+          if git diff --cached --quiet; then echo "Already up to date."; exit 0; fi
+          url=$(python3 -c "import json; print(json.load(open('server.json')).get('url') or 'off')")
+          git commit -q -m "server: $url"
+          for i in 1 2 3; do git push -q && exit 0; git pull --rebase -q; done
+          exit 1
