@@ -1,6 +1,7 @@
 name: Copy server.json to phao-quan-trac
 on:
   push:
+    branches: [data]          # nhánh khác (ai đó tạo bằng token) không được chép sang repo chính
     paths: [server.json]
   workflow_dispatch:
 concurrency:            # one run at a time; a newer change replaces a waiting one
@@ -15,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: data             # đầu nhánh lúc chạy, không phải commit kích hoạt: run chạy sau cùng luôn chép bản mới nhất
           path: dir
       - name: Check the address
         run: |
