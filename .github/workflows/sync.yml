@@ -24,8 +24,8 @@ jobs:
           import json, re, sys
           d = json.load(open("dir/server.json"))
           u, since = d.get("url"), d.get("since")
-          if not (u is None or (isinstance(u, str) and re.fullmatch(r"https://[a-z0-9-]+\.trycloudflare\.com", u))):
-              sys.exit("server.json: url must be null or https://<name>.trycloudflare.com")
+          if not (u is None or (isinstance(u, str) and re.fullmatch(r"https://[a-z0-9-]+\.(trycloudflare\.com|ngrok-free\.(app|dev)|ngrok\.(app|dev|io))", u))):
+              sys.exit("server.json: url must be null or a trycloudflare.com / ngrok https link")
           if not (since is None or (isinstance(since, str) and re.fullmatch(r"[0-9T:+.Z-]{10,40}", since))):
               since = None
           # "url" last, and only {"url": null} when off: the buoy firmware reads the first quoted value after "url":
